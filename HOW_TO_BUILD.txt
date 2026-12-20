@@ -1,0 +1,20 @@
+OPTION A - no installs (GitHub builds it for you)
+1. Make a free account at github.com and create a new empty repository.
+2. Click "uploading an existing file" and drag in EVERYTHING from this folder
+   (including the hidden .github folder), then commit.
+3. Open the Actions tab, wait for the "build" run to finish (about 3 minutes).
+4. Open the run, download "Artifacts", unzip it, and use shieldbreaker-1.0.0.jar
+   (not the -sources one).
+
+OPTION B - on your PC (needs Java 21+)
+1. Open a terminal in this folder.
+2. Run:  ./gradlew build        (Windows: gradlew.bat build)
+3. The jar is in build/libs/shieldbreaker-1.0.0.jar
+
+Then put the jar and Fabric API 0.141.7+1.21.11 in .minecraft/mods and launch
+with the Fabric 1.21.11 profile.
+
+IN GAME
+Type /sb in chat to open the settings screen: turn the mod on/off and
+manage the trusted list (names here are never targeted).
+Settings are saved in .minecraft/config/shieldbreaker.txt

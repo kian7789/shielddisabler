@@ -33,6 +33,9 @@ public class ShieldBreakerClient implements ClientModInitializer {
 	private static final int SWAP_DELAY_TICKS = 0;    // 0 = hit on the same tick as the axe swap
 	private static final int RETURN_DELAY_TICKS = 0;  // 0 = swap back on the same tick as the last hit
 
+	private static final int COOLDOWN_TICKS = 20;          // after any combo, wait this long before the next one (20 = 1 s)
+	private static final int SAME_TARGET_LOCK_TICKS = 60;  // same player can't be hit again until their shield goes down, or this long passes (60 = 3 s)
+
 	private enum State { IDLE, HITTING, RETURNING }
 
 	private State state = State.IDLE;
@@ -40,6 +43,9 @@ public class ShieldBreakerClient implements ClientModInitializer {
 	private int hitsDone = 0;
 	private int timer = 0;
 	private Player lockedTarget = null;
+	private int cooldown = 0;
+	private java.util.UUID lastTarget = null;
+	private int lastTargetLock = 0;
 	private static boolean pendingOpen = false;
 
 	@Override
@@ -74,9 +80,25 @@ public class ShieldBreakerClient implements ClientModInitializer {
 			return;
 		}
 
+		if (cooldown > 0) cooldown--;
+		if (lastTargetLock > 0) lastTargetLock--;
+
 		switch (state) {
 			case IDLE -> {
+				if (cooldown > 0) return;
 				Player target = getTargetedPlayer(mc);
+
+				// Don't re-fire on the same player until we see their shield go down
+				// (or the lock times out). Stops spamming when the screen lags behind.
+				if (target != null && lastTarget != null && lastTargetLock > 0
+						&& target.getUUID().equals(lastTarget)) {
+					if (!target.isBlocking()) {
+						lastTarget = null;
+						lastTargetLock = 0;
+					}
+					return;
+				}
+
 				if (target == null
 						|| Config.isTrusted(target.getName().getString())
 						|| player.distanceTo(target) > RANGE
@@ -93,6 +115,8 @@ public class ShieldBreakerClient implements ClientModInitializer {
 				returnSlot = (axeSlot == current) ? -1 : current;
 				if (axeSlot != current) player.getInventory().setSelectedSlot(axeSlot);
 				lockedTarget = target;
+				lastTarget = target.getUUID();
+				lastTargetLock = SAME_TARGET_LOCK_TICKS;
 				hitsDone = 0;
 				timer = SWAP_DELAY_TICKS;
 				state = State.HITTING;
@@ -145,6 +169,7 @@ public class ShieldBreakerClient implements ClientModInitializer {
 	}
 
 	private void restore(LocalPlayer player) {
+		if (hitsDone > 0) cooldown = COOLDOWN_TICKS;
 		if (returnSlot >= 0) player.getInventory().setSelectedSlot(returnSlot);
 		reset();
 	}
@@ -294,3 +319,4 @@ public class ShieldBreakerClient implements ClientModInitializer {
 		}
 	}
 }
+
